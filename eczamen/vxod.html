@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход/Регистрация</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: Arial; 
+            background: #f0f2f5; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+            padding: 20px; 
+        }
+        .auth-box { 
+            background: white; 
+            padding: 30px; 
+            border-radius: 10px; 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1); 
+            width: 100%; 
+            max-width: 400px; 
+        }
+        h2 { 
+            text-align: center; 
+            margin-bottom: 20px; 
+            color: #333; 
+        }
+        input { 
+            width: 100%; 
+            padding: 12px; 
+            margin-bottom: 15px; 
+            border: 1px solid #ddd; 
+            border-radius: 5px; 
+            font-size: 16px; 
+        }
+        button { 
+            width: 100%; 
+            padding: 12px; 
+            background: #1877f2; 
+            color: white; 
+            border: none; 
+            border-radius: 5px; 
+            font-size: 16px; 
+            cursor: pointer; 
+        }
+        button:hover { background: #2c3e50; }
+        .switch { 
+            text-align: center; 
+            margin-top: 15px; 
+            color: #666; 
+        }
+        .switch a { 
+            color: #2c3e50; 
+            text-decoration: none; 
+        }
+        .error { 
+            color: #2c3e50; 
+            font-size: 14px; 
+            margin-bottom: 10px; 
+            min-height: 20px; 
+        }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div class="auth-box">
+        <!-- Вход -->
+        <form id="loginForm">
+            <h2>Вход</h2>
+            <div class="error" id="loginError"></div>
+            <input type="email" id="loginEmail" placeholder="Email" required>
+            <input type="password" id="loginPass" placeholder="Пароль" required>
+            <button type="submit">Войти</button>
+            <div class="switch">
+                Нет аккаунта? <a href="#" onclick="showForm('reg')">Зарегистрироваться</a>
+            </div>
+            </form>
+            <div style="position: fixed; top: 20px; right: 20px;">
+    <a href="index.html" style="background: #2c3e50; color: white; padding: 10px 20px; border-radius: 5px; text-decoration: none; font-size: 14px;">
+        Выход
+    </a>
+</div>
+        <!-- Регистрация -->
+        <form id="regForm" class="hidden">
+            <h2>Регистрация</h2>
+            <div class="error" id="regError"></div>
+            <input type="text" id="regName" placeholder="Имя" required>
+            <input type="email" id="regEmail" placeholder="Email" required>
+            <input type="password" id="regPass" placeholder="Пароль (минимум 6 символов)" required>
+            <input type="password" id="regPass2" placeholder="Повторите пароль" required>
+            <button type="submit">Создать аккаунт</button>
+            <div class="switch">
+                Есть аккаунт? <a href="#" onclick="showForm('login')">Войти</a>
+            </div>
+        </form>
+    </div>
+    <script>
+        // Хранилище (localStorage)
+        let users = JSON.parse(localStorage.getItem('users')) || [];
+        let currentUser = JSON.parse(localStorage.getItem('user'));
+        // Показать нужную форму
+        function showForm(form) {
+            document.getElementById('loginForm').classList.toggle('hidden', form !== 'login');
+            document.getElementById('regForm').classList.toggle('hidden', form !== 'reg');
+            clearErrors();
+        }
+        // Очистить ошибки
+        function clearErrors() {
+            document.getElementById('loginError').textContent = '';
+            document.getElementById('regError').textContent = '';
+        }
+        // Вход
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            clearErrors();
+            let email = document.getElementById('loginEmail').value.trim();
+            let pass = document.getElementById('loginPass').value;
+            // Простая валидация
+            if (!email || !pass) {
+                document.getElementById('loginError').textContent = 'Заполните все поля';
+                return;
+            }
+            // Проверка пользователя
+            let user = users.find(u => u.email === email && u.pass === btoa(pass));
+            if (user) {
+                // Сохраняем сессию
+                localStorage.setItem('user', JSON.stringify({name: user.name, email: user.email}));
+                alert('Успешный вход!');
+                window.location.href = 'index.html';
+            } else {
+                document.getElementById('loginError').textContent = 'Неверный email или пароль';
+            }
+        });
+        // Регистрация
+        document.getElementById('regForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            clearErrors();
+            
+            let name = document.getElementById('regName').value.trim();
+            let email = document.getElementById('regEmail').value.trim();
+            let pass = document.getElementById('regPass').value;
+            let pass2 = document.getElementById('regPass2').value;
+            // Валидация
+            if (!name || !email || !pass || !pass2) {
+                document.getElementById('regError').textContent = 'Заполните все поля';
+                return;
+            }
+            
+            if (pass.length < 6) {
+                document.getElementById('regError').textContent = 'Пароль минимум 6 символов';
+                return;
+            }
+            
+            if (pass !== pass2) {
+                document.getElementById('regError').textContent = 'Пароли не совпадают';
+                return;
+            }
+            
+            // Проверка существования email
+            if (users.find(u => u.email === email)) {
+                document.getElementById('regError').textContent = 'Email уже используется';
+                return;
+            }
+            
+            // Сохранение пользователя
+            users.push({
+                name: name,
+                email: email,
+                pass: btoa(pass) // Простое "хеширование"
+            });
+            
+            localStorage.setItem('users', JSON.stringify(users));
+            alert('Регистрация успешна!');
+            showForm('login');
+        });
+
+        // Проверка авторизации при загрузке
+        if (currentUser) {
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>
